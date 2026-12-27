@@ -11,7 +11,7 @@
 # (`TUTORIAL_STUBS`, `FORCE_STUB_TUTORIALS`, `TUTORIAL_ENVIRONMENTS`) uses the
 # same relative path. Light tutorials emit `@example` blocks Documenter runs
 # in-process; keep cheap tutorials here.
-const LIGHT_TUTORIALS = String["sewer.jl"]
+const LIGHT_TUTORIALS = String["sewer.jl", "digital-pcr.jl"]
 
 # Heavy tutorials (live MCMC fits, multi-backend AD, plotting) each run once
 # in a fresh subprocess so native/memory state cannot accumulate. The
@@ -224,6 +224,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
     "From infections to samples" => "sewer.md",
+    "Measured by digital PCR" => "digital-pcr.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
