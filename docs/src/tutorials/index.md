@@ -22,6 +22,7 @@ quantile.(seen, (0.05, 0.5, 0.95))
 ## Tutorials
 
 - [From infections to samples](@ref sewer) follows an outbreak through the sewer and the laboratory.
+- [Measured by digital PCR](@ref digital-pcr) replaces the percentage error with the count a digital PCR machine reports.
 
 ## Learning more
 
