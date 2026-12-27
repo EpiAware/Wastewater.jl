@@ -4,12 +4,24 @@ license = "MIT"
 version = "0.1.0"
 authors = ["Sam Abbott", "EpiAware contributors"]
 
-[deps]
-DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
-
-[compat]
-DocStringExtensions = "0.9.5"
-julia = "1.12"
-
 [workspace]
 projects = ["test"]
+
+[deps]
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
+
+[sources]
+ComposableRecurrences = {rev = "bb71e20db7f9961b5ae4fc1cc86fb89a6ab8b989", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ReparameterisedDistributions = {rev = "a3db773dc587e1e27d69ad9e6ccdc402ebb20cb6", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+
+[compat]
+ComposableRecurrences = "0.3"
+Distributions = "0.25"
+DocStringExtensions = "0.9.5"
+PrecompileTools = "1"
+ReparameterisedDistributions = "0.4"
+julia = "1.12"
