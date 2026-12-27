@@ -1,15 +1,9 @@
 # PACKAGE-OWNED — scaffold writes this once and never overwrites it.
 #
-# Minimal AD-fixture registry implementing the EpiAwarePackageTools
-# `ADRegistry` contract: scenarios (each with a ForwardDiff reference), a
-# backend list, and broken/skip bookkeeping, consumed by the shared harness
-# (`test/ad/setup.jl`). Replace the placeholder scenario with the package's
-# own differentiable log densities and add the backends it supports.
-#
-# If the package's log densities use EpiAwareADTools' AD-safe hooks
-# (`cdf_ad_safe`, `primal`, ...), add scenarios here that exercise those
-# paths so the per-backend matrix covers them. See
-# https://github.com/EpiAware/EpiAwareADTools.jl.
+# AD-fixture registry implementing the EpiAwarePackageTools `ADRegistry`
+# contract: scenarios (each with a ForwardDiff reference), a backend list,
+# and broken/skip bookkeeping, consumed by the shared harness
+# (`test/ad/setup.jl`). Each package log density gets one scenario here.
 module ADFixtures
 
 using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
@@ -17,7 +11,9 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Wastewater
+using CensoredDistributions: interval_censored
+using Distributions: censored, logpdf, truncated
+using Wastewater: measured, shedding
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -29,27 +25,106 @@ function _reference(f, θ, contexts)
     )
 end
 
+# A scenario with its reference, when one is asked for.
+function _scenario(f, θ, contexts...; name, with_reference)
+    res1 = with_reference ? _reference(f, θ, contexts) : nothing
+    return DIT.Scenario{:gradient, :out}(f, θ, contexts...; name, res1)
+end
+
+# Every input is on the log scale, so that the zeroed inputs some backends
+# prepare with are valid.
+
+# Concentrations from steady growth, for the parameters `θ`: the log
+# infections on day 0, their growth, the log copies per person, the log
+# error and the four log weights.
+function _expected(θ, log_flow)
+    shed = shedding(0:3, exp.(θ[5:8]); load_per_case = exp(θ[3]))
+    # Enzyme returns a gradient of zero for a number times a range.
+    infections = [exp(θ[1] + θ[2] * t) for t in eachindex(log_flow)]
+    history = [exp(θ[1] + θ[2] * t) for t in -2:0]
+    return shed(infections; history) ./ exp.(log_flow)
+end
+
+# The log density of samples with a limit, every parameter fitted at once.
+function _every_parameter(θ, log_samples, log_flow, log_limit)
+    seen = measured.(
+        _expected(θ, log_flow); cv = exp(θ[4]), limit = exp(log_limit)
+    )
+    return sum(logpdf.(seen, exp.(log_samples)))
+end
+
+# The log density of one sample in the log expected amount and log error.
+function _one_sample(θ, log_sample)
+    return logpdf(measured(exp(θ[1]); cv = exp(θ[2])), exp(log_sample))
+end
+
+# One sample from a distribution cut off above.
+function _truncated_sample(θ, log_sample, log_upper)
+    d = measured(exp(θ[1]); cv = exp(θ[2]))
+    return logpdf(truncated(d; upper = exp(log_upper)), exp(log_sample))
+end
+
+# One sample rounded to whole units, with a limit applied after rounding.
+function _rounded_sample(θ, log_sample)
+    d = interval_censored(measured(exp(θ[1]); cv = exp(θ[2])), 1.0)
+    return logpdf(censored(d; lower = 2.0), exp(log_sample))
+end
+
+# The load alone, in the log weights and log copies per person.
+function _load(θ, log_infections)
+    shed = shedding(1:3, exp.(θ[1:3]); load_per_case = exp(θ[4]))
+    return sum(log1p, shed(exp.(log_infections)))
+end
+
+# The load with the weights given as a range, in the log copies per person.
+function _range_weights(θ, log_infections)
+    shed = shedding(0:3, 1:4; load_per_case = exp(θ[1]))
+    return sum(log1p, shed(exp.(log_infections)))
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`. Replace the
-placeholder with the package's own differentiable log densities; group them by
-`category` if the package distinguishes scenario groups (e.g. `:marginal` vs
-`:latent`).
+`res1` carries a ForwardDiff reference when `with_reference = true`. Fixed
+inputs, such as the samples and the flow, are numeric `Constant` contexts.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
-    # Placeholder: a plain differentiable function so the harness runs out of
-    # the box. Swap for a real log density, e.g.
-    #   f = (θ, obs) -> sum(x -> logpdf(SomeDist(θ...), x), obs)
-    θ = [1.0, 2.0]
-    f = θ -> sum(abs2, θ)
+    category === :marginal || return out
+    θ = [
+        log(20.0), 0.1, log(3.0), log(0.4),
+        log(0.1), log(0.4), log(0.3), log(0.2),
+    ]
+    log_flow = log.([2.0, 2.5, 1.8, 2.1, 2.4, 2.0])
+    # The first and fourth samples are at the limit.
+    log_samples = log.([25.0, 31.0, 40.0, 25.0, 45.0, 60.0])
     push!(
         out,
-        DIT.Scenario{:gradient, :out}(
-            f, θ; name = "placeholder sum_squares",
-            res1 = with_reference ? _reference(f, θ, ()) : nothing
+        _scenario(
+            _every_parameter, θ, Constant(log_samples), Constant(log_flow),
+            Constant(log(25.0)); name = "every parameter", with_reference
+        ),
+        _scenario(
+            _one_sample, [log(5.0), log(0.3)], Constant(log(6.0));
+            name = "measured logpdf", with_reference
+        ),
+        _scenario(
+            _truncated_sample, [log(5.0), log(0.3)], Constant(log(6.0)),
+            Constant(log(9.0)); name = "truncated logpdf", with_reference
+        ),
+        _scenario(
+            _rounded_sample, [log(5.0), log(0.3)], Constant(log(6.0));
+            name = "rounded with a limit logpdf", with_reference
+        ),
+        _scenario(
+            _load, log.([0.2, 0.5, 0.3, 2.0]),
+            Constant(log.([10.0, 20.0, 40.0, 30.0]));
+            name = "load", with_reference
+        ),
+        _scenario(
+            _range_weights, [log(2.0)], Constant(log.([10.0, 20.0, 40.0]));
+            name = "load with a range of weights", with_reference
         )
     )
     return out

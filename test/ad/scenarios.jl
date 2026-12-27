@@ -4,8 +4,7 @@
 # tagged so the per-backend CI can select it with a tag filter (e.g. `julia
 # test/ad/runtests.jl enzyme_reverse`). Harness wiring lives in the managed
 # `setup.jl`; the SCENARIOS come from the package's own `ADFixtures`
-# registry. This starter seed covers every backend the kit knows about; add
-# or trim backends and categories to match the package afterwards.
+# registry. Each backend also runs `globals.jl` in a fresh process.
 
 @testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers] begin
     test_working_backend("ForwardDiff")
@@ -35,8 +34,44 @@ end
     test_working_backend("Mooncake forward")
 end
 
-# Add latent (or other) scenario groups as the package needs, e.g.:
-# @testitem "ForwardDiff gradients (latent)" tags = [:ad, :forwarddiff] setup =
-#     [ADHelpers] begin
-#     test_working_backend("ForwardDiff"; category = :latent)
-# end
+@testsnippet FreshProcess begin
+    # The script fails when the gradient differs from ForwardDiff.
+    function runs_with_globals(backend)
+        script = joinpath(@__DIR__, "globals.jl")
+        project = Base.active_project()
+        return success(
+            pipeline(
+                `$(Base.julia_cmd()) --project=$project $script $backend`;
+                stdout, stderr
+            )
+        )
+    end
+end
+
+@testitem "ForwardDiff with globals" tags = [:ad, :forwarddiff] setup = [FreshProcess] begin
+    @test runs_with_globals("ForwardDiff")
+end
+
+@testitem "ReverseDiff (tape) with globals" tags = [:ad, :reversediff] setup = [FreshProcess] begin
+    @test runs_with_globals("ReverseDiff (tape)")
+end
+
+@testitem "ReverseDiff (compiled) with globals" tags = [:ad, :reversediff_compiled] setup = [FreshProcess] begin
+    @test runs_with_globals("ReverseDiff (compiled)")
+end
+
+@testitem "Enzyme forward with globals" tags = [:ad, :enzyme, :enzyme_forward] setup = [FreshProcess] begin
+    @test runs_with_globals("Enzyme forward")
+end
+
+@testitem "Enzyme reverse with globals" tags = [:ad, :enzyme, :enzyme_reverse] setup = [FreshProcess] begin
+    @test runs_with_globals("Enzyme reverse")
+end
+
+@testitem "Mooncake reverse with globals" tags = [:ad, :mooncake, :mooncake_reverse] setup = [FreshProcess] begin
+    @test runs_with_globals("Mooncake reverse")
+end
+
+@testitem "Mooncake forward with globals" tags = [:ad, :mooncake, :mooncake_forward] setup = [FreshProcess] begin
+    @test runs_with_globals("Mooncake forward")
+end
