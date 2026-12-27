@@ -1,0 +1,12 @@
+[deps]
+EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
+
+[sources]
+EpiAwarePackageTools = {rev = "f0c0d3a398b7ee0f7f671c6525dd7221a3585f74", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
+Wastewater = {path = "../.."}
+
+[compat]
+EpiAwarePackageTools = "0.6"
+JET = "0.11, 0.12, 0.13"
