@@ -66,7 +66,7 @@ DistributionsInference.reconstruct_rows(::Outbreak, x::AbstractVector) =
     people ~ product_distribution(
         total_load.(average, 1.0; check_args = false)
     )
-    extra ~ product_distribution(fill(outlier_load(), length(sampled)))
+    @iid extra ~ outlier_load() size = length(sampled)
     error ~ truncated(Normal(0, 0.5); lower = 0)
     seen = to_concentration .* (sewer(people)[sampled] .+ extra)
     @observe y ~ product_distribution(
