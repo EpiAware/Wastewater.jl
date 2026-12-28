@@ -8,20 +8,17 @@ authors = ["Sam Abbott", "EpiAware contributors"]
 projects = ["test"]
 
 [deps]
-ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
 PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
-ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
 
 [sources]
-ComposableRecurrences = {rev = "bb71e20db7f9961b5ae4fc1cc86fb89a6ab8b989", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ReparameterisedDistributions = {rev = "a3db773dc587e1e27d69ad9e6ccdc402ebb20cb6", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 
 [compat]
-ComposableRecurrences = "0.3"
 Distributions = "0.25"
 DocStringExtensions = "0.9.5"
+EpiAwareADTools = "0.2.5"
 PrecompileTools = "1"
-ReparameterisedDistributions = "0.4"
 julia = "1.12"
