@@ -75,3 +75,53 @@ end
 @testitem "Mooncake forward with globals" tags = [:ad, :mooncake, :mooncake_forward] setup = [FreshProcess] begin
     @test runs_with_globals("Mooncake forward")
 end
+
+@testsnippet BeyondBounds begin
+    using ADFixtures, DifferentiationInterface
+    using ForwardDiff, ReverseDiff, Enzyme, Mooncake
+
+    # Prepared at good values and at the point itself, as a compiled tape has
+    # to choose again when it is replayed.
+    function test_beyond_bounds(name)
+        backend = only(
+            b.backend for b in ADFixtures.backends() if b.name == name
+        )
+        @testset "$(case.name)" for case in ADFixtures.bounds()
+            (; score, θ, good) = case
+            prep = prepare_gradient(score, backend, good)
+            @test isnan(value_and_gradient(score, prep, backend, θ)[1])
+            prep = prepare_gradient(score, backend, θ)
+            value, found = value_and_gradient(score, prep, backend, good)
+            @test value ≈ score(good)
+            @test found ≈ ForwardDiff.gradient(score, good)
+        end
+    end
+end
+
+@testitem "ForwardDiff beyond the bounds" tags = [:ad, :forwarddiff] setup = [BeyondBounds] begin
+    test_beyond_bounds("ForwardDiff")
+end
+
+@testitem "ReverseDiff (tape) beyond the bounds" tags = [:ad, :reversediff] setup = [BeyondBounds] begin
+    test_beyond_bounds("ReverseDiff (tape)")
+end
+
+@testitem "ReverseDiff (compiled) beyond the bounds" tags = [:ad, :reversediff_compiled] setup = [BeyondBounds] begin
+    test_beyond_bounds("ReverseDiff (compiled)")
+end
+
+@testitem "Enzyme forward beyond the bounds" tags = [:ad, :enzyme, :enzyme_forward] setup = [BeyondBounds] begin
+    test_beyond_bounds("Enzyme forward")
+end
+
+@testitem "Enzyme reverse beyond the bounds" tags = [:ad, :enzyme, :enzyme_reverse] setup = [BeyondBounds] begin
+    test_beyond_bounds("Enzyme reverse")
+end
+
+@testitem "Mooncake reverse beyond the bounds" tags = [:ad, :mooncake, :mooncake_reverse] setup = [BeyondBounds] begin
+    test_beyond_bounds("Mooncake reverse")
+end
+
+@testitem "Mooncake forward beyond the bounds" tags = [:ad, :mooncake, :mooncake_forward] setup = [BeyondBounds] begin
+    test_beyond_bounds("Mooncake forward")
+end

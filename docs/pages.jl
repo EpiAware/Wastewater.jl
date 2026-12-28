@@ -32,7 +32,6 @@ pages = [
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
         "From infections to samples" => "tutorials/sewer.md",
-        "Measured by digital PCR" => "tutorials/digital-pcr.md",
     ],
     "Reference" => [
         "Public API" => "lib/public.md",

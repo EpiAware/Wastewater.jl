@@ -8,15 +8,15 @@ module ADFixtures
 
 using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
     AutoMooncakeForward
-using DifferentiationInterface: DifferentiationInterface, Constant
+using DifferentiationInterface: DifferentiationInterface
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using CensoredDistributions: interval_censored
-using Distributions: censored, logpdf, truncated
-using Wastewater: measured, shedding
+using Distributions: logpdf, truncated
+using Wastewater: calibrated_load, outlier_load, total_load
 
 export scenarios, backends, broken_scenario_names,
-    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
+    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios,
+    bounds
 
 # ForwardDiff reference gradient for a scenario function.
 function _reference(f, θ, contexts)
@@ -34,100 +34,104 @@ end
 # Every input is on the log scale, so that the zeroed inputs some backends
 # prepare with are valid.
 
-# Concentrations from steady growth, for the parameters `θ`: the log
-# infections on day 0, their growth, the log copies per person, the log
-# error and the four log weights.
-function _expected(θ, log_flow)
-    shed = shedding(0:3, exp.(θ[5:8]); load_per_case = exp(θ[3]))
-    # Enzyme returns a gradient of zero for a number times a range.
-    infections = [exp(θ[1] + θ[2] * t) for t in eachindex(log_flow)]
-    history = [exp(θ[1] + θ[2] * t) for t in -2:0]
-    return shed(infections; history) ./ exp.(log_flow)
+# The log density of loads from infections that grow steadily, in the log
+# infections on day 0, their growth, the log variation between people and the
+# log loads themselves, which a fit estimates too.
+function _every_parameter(θ)
+    loads = exp.(θ[4:end])
+    infections = [exp(θ[1] + θ[2] * t) for t in eachindex(loads)]
+    return sum(logpdf.(total_load.(infections, exp(θ[3])), loads))
 end
 
-# The log density of samples with a limit, every parameter fitted at once.
-function _every_parameter(θ, log_samples, log_flow, log_limit)
-    seen = measured.(
-        _expected(θ, log_flow); cv = exp(θ[4]), limit = exp(log_limit)
+# One load in the log infections, the log variation and the log load.
+function _one_load(θ)
+    return logpdf(total_load(exp(θ[1]), exp(θ[2])), exp(θ[3]))
+end
+
+# Extra loads in their log values, the log scale and the log shape.
+function _outliers(θ)
+    d = outlier_load(; scale = exp(θ[1]), shape = exp(θ[2]))
+    return sum(logpdf.(d, exp.(θ[3:end])))
+end
+
+# The same with nothing below 0.
+function _outliers_from_0(θ)
+    d = truncated(
+        outlier_load(; scale = exp(θ[1]), shape = exp(θ[2])); lower = 0
     )
-    return sum(logpdf.(seen, exp.(log_samples)))
+    return logpdf(d, exp(θ[3]))
 end
 
-# The log density of one sample in the log expected amount and log error.
-function _one_sample(θ, log_sample)
-    return logpdf(measured(exp(θ[1]); cv = exp(θ[2])), exp(log_sample))
+# The load of one person in the log loads, cases and ascertainment.
+function _calibrated(θ)
+    return log(
+        calibrated_load(
+            exp.(θ[1:2]), exp.(θ[3:6]); days = 2:2:4, lags = -1:1,
+            ascertainment = exp(θ[7])
+        )
+    )
 end
 
-# One sample from a distribution cut off above.
-function _truncated_sample(θ, log_sample, log_upper)
-    d = measured(exp(θ[1]); cv = exp(θ[2]))
-    return logpdf(truncated(d; upper = exp(log_upper)), exp(log_sample))
+# The two laws as in a fit, where a sampler may try any value, on the natural
+# scale so that values beyond the bounds can be given.
+function _any_load(θ)
+    return logpdf(total_load(θ[1], θ[2]; check_args = false), θ[3])
 end
-
-# One sample rounded to whole units, with a limit applied after rounding.
-function _rounded_sample(θ, log_sample)
-    d = interval_censored(measured(exp(θ[1]); cv = exp(θ[2])), 1.0)
-    return logpdf(censored(d; lower = 2.0), exp(log_sample))
-end
-
-# The load alone, in the log weights and log copies per person.
-function _load(θ, log_infections)
-    shed = shedding(1:3, exp.(θ[1:3]); load_per_case = exp(θ[4]))
-    return sum(log1p, shed(exp.(log_infections)))
-end
-
-# The load with the weights given as a range, in the log copies per person.
-function _range_weights(θ, log_infections)
-    shed = shedding(0:3, 1:4; load_per_case = exp(θ[1]))
-    return sum(log1p, shed(exp.(log_infections)))
+function _any_outlier(θ)
+    d = outlier_load(; scale = θ[1], shape = θ[2], check_args = false)
+    return logpdf(d, θ[3])
 end
 
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`. Fixed
-inputs, such as the samples and the flow, are numeric `Constant` contexts.
+`res1` carries a ForwardDiff reference when `with_reference = true`.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
     category === :marginal || return out
-    θ = [
-        log(20.0), 0.1, log(3.0), log(0.4),
-        log(0.1), log(0.4), log(0.3), log(0.2),
-    ]
-    log_flow = log.([2.0, 2.5, 1.8, 2.1, 2.4, 2.0])
-    # The first and fourth samples are at the limit.
-    log_samples = log.([25.0, 31.0, 40.0, 25.0, 45.0, 60.0])
-    push!(
-        out,
-        _scenario(
-            _every_parameter, θ, Constant(log_samples), Constant(log_flow),
-            Constant(log(25.0)); name = "every parameter", with_reference
-        ),
-        _scenario(
-            _one_sample, [log(5.0), log(0.3)], Constant(log(6.0));
-            name = "measured logpdf", with_reference
-        ),
-        _scenario(
-            _truncated_sample, [log(5.0), log(0.3)], Constant(log(6.0)),
-            Constant(log(9.0)); name = "truncated logpdf", with_reference
-        ),
-        _scenario(
-            _rounded_sample, [log(5.0), log(0.3)], Constant(log(6.0));
-            name = "rounded with a limit logpdf", with_reference
-        ),
-        _scenario(
-            _load, log.([0.2, 0.5, 0.3, 2.0]),
-            Constant(log.([10.0, 20.0, 40.0, 30.0]));
-            name = "load", with_reference
-        ),
-        _scenario(
-            _range_weights, [log(2.0)], Constant(log.([10.0, 20.0, 40.0]));
-            name = "load with a range of weights", with_reference
-        )
+    add(f, θ, name) = push!(out, _scenario(f, θ; name, with_reference))
+    # From well below one infection to several.
+    loads = log.([0.02, 0.4, 0.9, 6.0])
+    θ = vcat(log(0.01), 1.6, log(0.9), loads)
+    add(_every_parameter, θ, "every parameter")
+    cases = (
+        ("one infection in a thousand days", 1.0e-3, 1.0, 1.0e-4),
+        ("half an infection", 0.5, 1.0, 0.3), ("one person", 1.0, 1.0, 0.7),
+        ("people nearly alike", 20.0, 0.05, 20.1),
+        ("people very different", 20.0, 3.0, 12.0),
+        ("many infections", 1.0e6, 1.0, 1.001e6),
     )
+    for (name, infections, cv, load) in cases
+        add(_one_load, log.([infections, cv, load]), name)
+    end
+    extra = log.([1.0e-8, 3.0e-7, 0.4, 5_000.0])
+    add(_outliers, vcat(log(2.0e-8), log(4.0), extra), "outliers")
+    add(_outliers_from_0, log.([2.0e-8, 4.0, 0.4]), "outliers from 0")
+    add(
+        _calibrated, log.([5.0, 9.0, 10.0, 20.0, 40.0, 30.0, 0.5]),
+        "calibrated load"
+    )
+    add(_any_load, [0.5, 1.0, 0.3], "load in a fit")
+    add(_any_outlier, [0.02, 4.0, 0.3], "outlier in a fit")
     return out
+end
+
+@doc raw"""
+    bounds()
+
+The parameters of each law at and beyond their bounds, as `(; name, score, θ)`,
+where the score is `NaN`.
+"""
+function bounds()
+    good = ((_any_load, [0.5, 1.0, 0.3]), (_any_outlier, [0.02, 4.0, 0.3]))
+    return [
+        (; name = "$score at $θ", score, θ, good = first)
+            for (score, first) in good for i in 1:2
+            for v in (0.0, -1.0e-6, -2.5, Inf, NaN)
+            for θ in (setindex!(copy(first), v, i),)
+    ]
 end
 
 @doc raw"""

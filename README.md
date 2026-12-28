@@ -10,13 +10,14 @@
 | [![cov ForwardDiff](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/EpiAware/Wastewater.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/EpiAware/Wastewater.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-Wastewater is a Julia package for relating infections to measurements of virus in sewage.
+Wastewater is a Julia package for the parts of a wastewater model that belong to the sewer.
 
 ## Why Wastewater?
 
-- Turn infections into the copies of virus reaching the sewer each day, using shedding weights you supply.
-- Score samples that came back below the limit of the laboratory, instead of dropping them.
-- Use each step in a model of your own, as the results are ordinary arrays and Distributions.jl distributions.
+- Work out how many copies one infected person sheds in total, from samples and case counts.
+- Allow for people who shed more or less than the average, with one formula for few infections and many.
+- Keep a single odd sample from looking like a burst of infections.
+- Use each part in a model of your own, as the results are ordinary numbers and Distributions.jl distributions.
 
 ## Installation
 
@@ -45,38 +46,49 @@ Pkg.instantiate()
 
 The [tutorial](https://wastewater.epiaware.org/dev/tutorials/sewer/) follows an outbreak from infections to samples.
 
-Infected people shed virus into the sewer over several days, and the flow of that day dilutes it.
-`shedding` takes the weight on each day since infection, for example from a published study.
-`measured` gives the distribution of what the laboratory reports.
+A concentration alone cannot say how many people are infected, as more people shedding less give the same sample.
+Case counts settle the scale:
 
 ```julia
-using Wastewater, Distributions
+using Wastewater, Distributions, Statistics
 
-infections = [50, 60, 75, 90, 110, 130, 160]   # new infections each day
-flow = 1.5e8                                   # litres a day
+cases = [52, 60, 71, 85, 96, 110, 131]         # reported each day
+flow = fill(1.5e8, 7)                          # litres a day
+concentration = [3.6e4, 3.9e4, 4.9e4, 5.4e4, 6.6e4, 7.5e4, 8.6e4]   # copies per litre
 
-# Copies shed on days 0 to 5 after infection, 1e11 in total for each person.
-shed = shedding(0:5, [0.1, 0.25, 0.25, 0.2, 0.1, 0.1]; load_per_case = 1.0e11)
-expected = shed(infections) ./ flow            # copies per litre
-
-# A 30% error, and nothing reported below 10,000 copies per litre.
-seen = measured.(expected; cv = 0.3, limit = 10_000)
-samples = rand.(seen)                          # made-up samples
-sum(logpdf.(seen, samples))                    # the score of real ones
+load_per_case = calibrated_load(concentration .* flow, cases)
 ```
 
-The first days are low because nobody was infected before them here.
-Give earlier infections as `shed(infections; history = earlier)`.
-A sample below the limit is written as the limit itself.
+People differ, so the load from a few of them varies a lot, and from many of them hardly at all.
+The coefficient of variation between people is 1 here, and loads are in units of the average person:
+
+```julia
+people = total_load.([2, 200], 1.0)
+quantile.(people, 0.05), quantile.(people, 0.95)
+```
+
+`outlier_load` is the extra load on a day that infections do not explain.
+It is almost always nothing, and now and then very large:
+
+```julia
+extra = outlier_load()
+quantile.(extra, (0.5, 0.99, 0.999))
+```
+
+## The other steps
+
+| Step | Use |
+|:--|:--|
+| Infections to the load, from shedding weights you supply | [`Convolution`](https://composablerecurrences.epiaware.org/dev/) from ComposableRecurrences |
+| Load to concentration | divide by the flow |
+| The laboratory's error and its limit | `measured_concentration` from [PolymeraseChainReaction](https://github.com/EpiAware/PolymeraseChainReaction.jl) |
 
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues estimates transmission from wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
-- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) supplies the `Convolution` that `shedding` returns.
-- [ReparameterisedDistributions.jl](https://reparameteriseddistributions.epiaware.org/stable/) builds the measurement from its mean and spread.
-- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) handles readings that were rounded.
+- [PolymeraseChainReaction.jl](https://github.com/EpiAware/PolymeraseChainReaction.jl) is for the laboratory measurement.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) supplies the `Convolution` that turns infections into a load.
 - [ComposedDistributions.jl](https://composeddistributions.epiaware.org/dev/) follows one person, for example from infection through symptoms.
-- [PolymeraseChainReaction.jl](https://github.com/EpiAware/PolymeraseChainReaction.jl) is for the laboratory measurement itself.
 
 ## Where to learn more
 
