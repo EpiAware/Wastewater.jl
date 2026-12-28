@@ -7,10 +7,10 @@ ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
 Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 
 [sources]
-ComposableRecurrences = {rev = "bb71e20db7f9961b5ae4fc1cc86fb89a6ab8b989", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
 EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "c305d473a3c412222a0a4c5373c186d112782cd4", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
-ReparameterisedDistributions = {rev = "a3db773dc587e1e27d69ad9e6ccdc402ebb20cb6", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
 Wastewater = {path = "../.."}
 
 [compat]

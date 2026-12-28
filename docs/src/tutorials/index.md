@@ -1,6 +1,7 @@
 # [Tutorials](@id tutorials)
 
-- [From infections to samples](@ref sewer) follows an outbreak through the sewer and the laboratory.
+- [From infections to samples](@ref sewer) follows an outbreak through the sewer and the laboratory, from daily counts and from a compartmental model.
+- [Fit to samples](@ref fit) estimates the growth of an outbreak when people differ and one sample is an outlier.
 
 ## Learning more
 

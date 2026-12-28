@@ -17,7 +17,7 @@ const LIGHT_TUTORIALS = String["sewer.jl"]
 # in a fresh subprocess so native/memory state cannot accumulate. The
 # kit-managed AD-comparison page is registered in `HEAVY_BENCHMARKS` below
 # instead, so this list starts empty and is yours to fill.
-const HEAVY_TUTORIALS = String[]
+const HEAVY_TUTORIALS = String["fit.jl"]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`. The standard is `"tutorials"`; tutorials sit in its sub-folders.
@@ -27,7 +27,9 @@ const TUTORIALS_SUBDIR = "tutorials"
 # pairs, keyed by the rendered page's path relative to `TUTORIALS_SUBDIR`.
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
 # my-anchor)"`) so cross-references still resolve in a fast build.
-const TUTORIAL_STUBS = Pair{String, String}[]
+const TUTORIAL_STUBS = Pair{String, String}[
+    "fit.md" => "# [Fit to samples](@id fit)",
+]
 
 # Heavy tutorials that always render from their `TUTORIAL_STUBS` heading and
 # never execute, independent of `--skip-notebooks` — the escape hatch for a
@@ -224,6 +226,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
     "From infections to samples" => "sewer.md",
+    "Fit to samples" => "fit.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.

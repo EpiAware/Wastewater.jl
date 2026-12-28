@@ -72,3 +72,42 @@ draw(
 
 # The line is what average people would give, and its dips are wet days.
 # The high sample on day 52 is the outlier, and not a burst of infections.
+
+# ## From a compartmental model
+#
+# A compartmental model needs a continuous delay from infection to the sewer, which you supply.
+# `lower` from LoweredDistributions turns it into compartments.
+
+using LoweredDistributions, LinearAlgebra
+
+stages = PhaseType(lower(Gamma(3.0, 1.5)))
+one_day = exp(Matrix(stages.S'))      # what stays in each compartment, and where
+function leaving(infections)
+    inside = zeros(size(stages.S, 1))
+    return map(infections) do new
+        inside = inside .+ new .* stages.α
+        before = sum(inside)
+        inside = one_day * inside
+        before - sum(inside)
+    end
+end
+
+# The rest is the same, with the people who leave the last compartment that day in place of the convolution.
+# Their number is not whole, which `total_load` allows.
+
+arrivals = leaving(infections)
+loads = rand.(rng, total_load.(arrivals, 1.0))
+model_df = DataFrame(
+    day = days, average = load_per_case .* arrivals ./ flow,
+    concentration = load_per_case .* loads ./ flow
+)
+draw(
+    data(model_df[5:end, :]) * (
+        mapping(:day, :average) * visual(Lines, color = :grey) +
+            mapping(:day, :concentration) * visual(Scatter)
+    );
+    axis = (xlabel = "Day", ylabel = "Copies per litre", yscale = log10)
+)
+
+# The points are before the laboratory's error, so their spread is the difference between people alone.
+# It shrinks as more are infected.
