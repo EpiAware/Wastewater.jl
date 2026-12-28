@@ -1,6 +1,6 @@
 @doc raw"""
-The parts of a wastewater model that belong to the sewer: the load of one
-person, how it differs between people, and outliers.
+Relate the load in a sewer to the number of people infected, allowing for
+differences between people and for odd samples.
 
 # Examples
 
