@@ -66,16 +66,82 @@ julia> round(cdf(total_load(1, 1.0), 0.1); digits = 3)
 """
 function total_load(infections, cv; check_args::Bool = true)
     if check_args
-        _above_0(infections) || _throw_outside(
-            "total_load needs infections above 0; leave out the days with " *
-                "nobody infected, whose load is 0"
-        )
-        _above_0(cv) || _throw_outside(
-            "cv is the coefficient of variation between people and must be " *
-                "above 0, as in total_load(20, 1.0)"
-        )
+        _check_total(infections, cv)
         return Gamma(infections / cv^2, cv^2; check_args = false)
     end
     scale = _or_1(cv)^2
     return Gamma(_or_nan(infections, cv) / scale, scale; check_args = false)
+end
+
+@doc raw"""
+Draw the total load from a standard normal, for models that estimate standard
+normals in place of the loads.
+
+`total_load(infections, cv, z)` is a number, and has the law
+`total_load(infections, cv)` when `z` has a standard normal one.
+A sampler often moves more easily through such a `z` than through the loads,
+whose spread changes with the infections.
+
+With mean ``n`` and coefficient of variation ``c``, it is
+
+```math
+n \left(1 - v + z \sqrt{v}\right)^3, \qquad v = \frac{c^2}{9 n},
+```
+
+with what is cubed kept above 0 by ``(x + \sqrt{x^2 + v / 20}) / 2``.
+This is the approximation of Wilson and Hilferty (1931,
+[doi:10.1073/pnas.17.12.684](https://doi.org/10.1073/pnas.17.12.684)) to a
+gamma distribution, whose own quantiles have no formula.
+From one infection on, with a `cv` of 1, the middle 90% of draws are within
+0.03 average loads of the exact ones.
+It gets closer as ``n / c^2`` grows, and is poor when that is below about a
+half.
+
+# Arguments
+
+- `infections` and `cv`: as for the distribution.
+- `z`: the value of a standard normal.
+
+# Keyword Arguments
+
+- `check_args`: whether to throw for values out of range.
+  In a fit use `false`, which gives `NaN` for them.
+
+# Throws
+
+- `ArgumentError` when `infections` or `cv` is not above 0 and finite.
+
+# Examples
+
+```jldoctest
+julia> round(total_load(400, 1.0, 1.0); digits = 1)
+420.0
+
+julia> round(total_load(400, 1.0, 0.0); digits = 1)
+399.7
+```
+"""
+function total_load(infections, cv, z; check_args::Bool = true)
+    check_args && _check_total(infections, cv)
+    mean = _or_nan(infections, cv)
+    v = _or_1(cv)^2 / (9 * mean)
+    return mean * _above_zero(1 - v + z * sqrt(v), v / 20)^3
+end
+# About `x` where that is large next to `sqrt(e)`. Small below 0 but never 0, so
+# that the gradient is never 0 either.
+function _above_zero(x, e)
+    root = sqrt(x^2 + e)
+    return x > 0 ? (x + root) / 2 : e / (2 * (root - x))
+end
+
+function _check_total(infections, cv)
+    _above_0(infections) || _throw_outside(
+        "total_load needs infections above 0; leave out the days with " *
+            "nobody infected, whose load is 0"
+    )
+    _above_0(cv) || _throw_outside(
+        "cv is the coefficient of variation between people and must be " *
+            "above 0, as in total_load(20, 1.0)"
+    )
+    return nothing
 end
