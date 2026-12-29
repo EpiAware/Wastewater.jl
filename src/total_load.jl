@@ -65,6 +65,7 @@ julia> round(cdf(total_load(1, 1.0), 0.1); digits = 3)
 ```
 """
 function total_load(infections, cv; check_args::Bool = true)
+    _refuse_arrays("total_load", infections, cv)
     if check_args
         _check_total(infections, cv)
         return Gamma(infections / cv^2, cv^2; check_args = false)
@@ -122,6 +123,7 @@ julia> round(total_load(400, 1.0, 0.0); digits = 1)
 ```
 """
 function total_load(infections, cv, z; check_args::Bool = true)
+    _refuse_arrays("total_load", infections, cv, z)
     check_args && _check_total(infections, cv)
     mean = _or_nan(infections, cv)
     v = _or_1(cv)^2 / (9 * mean)
@@ -132,6 +134,17 @@ end
 function _above_zero(x, e)
     root = sqrt(x^2 + e)
     return x > 0 ? (x + root) / 2 : e / (2 * (root - x))
+end
+
+# Without a `cv`, or with one written as a keyword.
+function total_load(infections; keywords...)
+    throw(
+        ArgumentError(
+            "cv, the coefficient of variation between people, comes right " *
+                "after the infections and is not a keyword, as in " *
+                "total_load(20, 1.0)"
+        )
+    )
 end
 
 function _check_total(infections, cv)
