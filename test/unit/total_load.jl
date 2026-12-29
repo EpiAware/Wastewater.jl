@@ -53,3 +53,40 @@ end
         @test isnan(logpdf(total_load(3.0, cv; check_args = false), 2.0))
     end
 end
+
+@testitem "a load drawn from a standard normal has the same law" begin
+    using Distributions
+
+    # The exact draw is the quantile of the gamma distribution.
+    normal = Normal()
+    exact(n, cv, z) = quantile(total_load(n, cv), cdf(normal, z))
+    zs = quantile.(normal, 0.05:0.01:0.95)
+    for (n, cv, far) in ((1, 1.0, 0.03), (4, 2.0, 0.03), (1.0e3, 1.0, 1.0e-5))
+        close = [abs(total_load(n, cv, z) - exact(n, cv, z)) / cv^2 for z in zs]
+        @test maximum(close) < far * n / cv^2
+    end
+    # The mean and the standard deviation, over a fine grid of the normal.
+    grid = quantile.(normal, (0.5:1:100_000) ./ 100_000)
+    loads = total_load.(3, 1.0, grid)
+    @test mean(loads) ≈ 3 rtol = 2.0e-3
+    @test std(loads) ≈ sqrt(3) rtol = 2.0e-2
+    # Above 0 and rising in `z`, however few people there are.
+    for n in (1.0e-6, 0.01, 1.0)
+        few = total_load.(n, 1.0, -8:0.5:8)
+        @test all(>(0), few)
+        @test all(>(0), diff(few))
+    end
+end
+
+@testitem "a drawn load is inferred and says what is wrong" begin
+    @test @inferred(total_load(3, 1, 0.5)) isa Float64
+    @test @inferred(total_load(3.0f0, 1.0f0, 0.5f0)) isa Float32
+    checked = total_load(3, 1.0, 0.5)
+    @test total_load(3, 1.0, 0.5; check_args = false) === checked
+    for x in (0, -1.0, Inf, NaN)
+        @test_throws "leave out the days" total_load(x, 1.0, 0.5)
+        @test_throws "total_load(20, 1.0)" total_load(3.0, x, 0.5)
+        @test isnan(total_load(x, 1.0, 0.5; check_args = false))
+        @test isnan(total_load(3.0, x, 0.5; check_args = false))
+    end
+end

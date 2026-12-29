@@ -48,6 +48,12 @@ function _one_load(θ)
     return logpdf(total_load(exp(θ[1]), exp(θ[2])), exp(θ[3]))
 end
 
+# Loads drawn from standard normals, in the log infections, the log variation
+# and the normals.
+function _drawn(θ)
+    return sum(abs2, total_load.(exp.(θ[1:3]), exp(θ[4]), θ[5:7]))
+end
+
 # Extra loads in their log values, the log scale and the log shape.
 function _outliers(θ)
     d = outlier_load(; scale = exp(θ[1]), shape = exp(θ[2]))
@@ -76,6 +82,9 @@ end
 # scale so that values beyond the bounds can be given.
 function _any_load(θ)
     return logpdf(total_load(θ[1], θ[2]; check_args = false), θ[3])
+end
+function _any_drawn(θ)
+    return total_load(θ[1], θ[2], θ[3]; check_args = false)
 end
 function _any_outlier(θ)
     d = outlier_load(; scale = θ[1], shape = θ[2], check_args = false)
@@ -113,7 +122,12 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _calibrated, log.([5.0, 9.0, 10.0, 20.0, 40.0, 30.0, 0.5]),
         "calibrated load"
     )
+    add(
+        _drawn, [log.([0.01, 1.0, 300.0]); 0.1; -5.0; 0.4; 2.0],
+        "loads drawn from standard normals"
+    )
     add(_any_load, [0.5, 1.0, 0.3], "load in a fit")
+    add(_any_drawn, [0.5, 1.0, 0.3], "drawn load in a fit")
     add(_any_outlier, [0.02, 4.0, 0.3], "outlier in a fit")
     return out
 end
@@ -125,7 +139,10 @@ The parameters of each law at and beyond their bounds, as `(; name, score, θ)`,
 where the score is `NaN`.
 """
 function bounds()
-    good = ((_any_load, [0.5, 1.0, 0.3]), (_any_outlier, [0.02, 4.0, 0.3]))
+    good = (
+        (_any_load, [0.5, 1.0, 0.3]), (_any_drawn, [0.5, 1.0, 0.3]),
+        (_any_outlier, [0.02, 4.0, 0.3]),
+    )
     return [
         (; name = "$score at $θ", score, θ, good = first)
             for (score, first) in good for i in 1:2
