@@ -165,6 +165,7 @@ const LINKCHECK_IGNORE = Regex[]
 const INDEX_REWRITES = Pair{String, String}[
     "https://wastewater.epiaware.org/dev/tutorials/sewer/" =>
         "@ref sewer",
+    "![Load against people infected](docs/src/assets/readme-load.png)" => "",
 ]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on

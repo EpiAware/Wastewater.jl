@@ -46,8 +46,10 @@ Pkg.instantiate()
 
 The [tutorial](https://wastewater.epiaware.org/dev/tutorials/sewer/) follows an outbreak from infections to samples.
 
-A concentration alone cannot say how many people are infected, as more people shedding less give the same sample.
-Case counts settle the scale:
+The *load* is the number of virus copies that reach the treatment plant in a day, which is the concentration in a sample times the flow.
+It cannot say how many people are infected on its own, as more people shedding less give the same load.
+Case counts settle the scale.
+The example also loads Distributions, Statistics, AlgebraOfGraphics and CairoMakie, so add those too:
 
 ```julia
 using Wastewater, Distributions, Statistics
@@ -59,21 +61,44 @@ concentration = [3.6e4, 3.9e4, 4.9e4, 5.4e4, 6.6e4, 7.5e4, 8.6e4]   # copies per
 load_per_case = calibrated_load(concentration .* flow, cases)
 ```
 
-People differ, so the load from a few of them varies a lot, and from many of them hardly at all.
-The coefficient of variation between people is 1 here, and loads are in units of the average person:
+One infected person sheds about 9.6e10 copies in all, going by these counts.
+
+People differ in how much they shed, so the load from a few of them varies a lot, and from many of them hardly at all.
+`total_load` gives its distribution, in units of the average person.
+The coefficient of variation between people is 1 here:
 
 ```julia
-people = total_load.([2, 200], 1.0)
-quantile.(people, 0.05), quantile.(people, 0.95)
+using AlgebraOfGraphics, CairoMakie
+
+infected = round.(Int, exp10.(0:0.05:3))
+people = total_load.(infected, 1.0)
+band = (;
+    infected, low = quantile.(people, 0.05) ./ infected,
+    high = quantile.(people, 0.95) ./ infected,
+)
+draw(
+    data(band) * mapping(:infected, :low, :high) * visual(Band, alpha = 0.3) +
+        mapping([1]) * visual(HLines);
+    axis = (
+        xlabel = "People infected", ylabel = "Load as a share of the average",
+        xscale = log10, height = 250,
+    )
+)
 ```
 
-`outlier_load` is the extra load on a day that infections do not explain.
-It is almost always nothing, and now and then very large:
+![Load against people infected](docs/src/assets/readme-load.png)
+
+The band holds 90% of loads.
+From one person the load can be almost nothing or three times the average, and from 1,000 it is within about 5% of it.
+
+`outlier_load` is the extra load on a day that infections do not explain:
 
 ```julia
 extra = outlier_load()
 quantile.(extra, (0.5, 0.99, 0.999))
 ```
+
+On half of all days it is nothing, on one in 100 it is worth half a person, and on one in 1,000 it is worth about 5,000 people.
 
 ## The other steps
 
@@ -88,6 +113,8 @@ quantile.(extra, (0.5, 0.99, 0.999))
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues estimates transmission from wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
 - [PolymeraseChainReaction.jl](https://github.com/EpiAware/PolymeraseChainReaction.jl) is for the laboratory measurement.
 - [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) supplies the `Convolution` that turns infections into a load.
+- [LoweredDistributions.jl](https://github.com/EpiAware/LoweredDistributions.jl) turns a delay into the compartments of an epidemic model, whose infections `total_load` takes.
+- [DistributionsInference.jl](https://github.com/EpiAware/DistributionsInference.jl) sets what is estimated in a model with these parts, for Wren or Turing to fit.
 - [ComposedDistributions.jl](https://composeddistributions.epiaware.org/dev/) follows one person, for example from infection through symptoms.
 
 ## Where to learn more

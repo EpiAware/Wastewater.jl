@@ -1,5 +1,8 @@
 # [Tutorials](@id tutorials)
 
+These are for people who model outbreaks and have, or expect, samples from a sewer.
+They assume you know what a probability distribution is, and nothing about wastewater.
+
 - [From infections to samples](@ref sewer) follows an outbreak through the sewer and the laboratory, from daily counts and from a compartmental model.
 - [Fit to samples](@ref fit) estimates the growth of an outbreak when people differ and one sample is an outlier.
 

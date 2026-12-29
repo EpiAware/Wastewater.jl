@@ -2,6 +2,8 @@
 #
 # This page estimates how fast a made-up outbreak grows, when people differ and one sample is an outlier.
 # DistributionsInference sets what is estimated, and Wren samples it.
+# It is for anyone who has seen [how a sample comes about](@ref sewer) and has fitted a Bayesian model before.
+# Besides Wastewater it loads ComposableRecurrences, PolymeraseChainReaction, DistributionsInference, Wren, ForwardDiff, Distributions, Statistics, StableRNGs, CairoMakie and AlgebraOfGraphics.
 #
 # ## Made-up samples
 #
