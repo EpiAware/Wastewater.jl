@@ -56,6 +56,18 @@ load_per_case = calibrated_load(concentration .* flow, cases)
 
 One infected person sheds about 9.6e10 copies in all, going by these counts.
 
+Most plants are not sampled every day. Give the loads of the sampled days, and say which days of `cases` they are:
+
+```julia
+sampled = [1, 4, 6]
+load = concentration .* flow
+calibrated_load(load[sampled], cases; days = sampled)
+```
+
+```ansi
+9.348445588567401e10
+```
+
 People differ in how much they shed, so the load from a few of them varies a lot, and from many of them hardly at all. `total_load` gives its distribution, in units of the average person. The coefficient of variation between people is 1 here:
 
 ```julia
@@ -77,7 +89,7 @@ draw(
 )
 ```
 
-![](qvchpng.png){width=600px height=326px}
+![](qozttjs.png){width=600px height=326px}
 
 The band holds 90% of loads. From one person the load can be almost nothing or three times the average, and from 1,000 it is within about 5% of it.
 
@@ -117,6 +129,12 @@ On half of all days it is nothing, on one in 100 it is worth half a person, and 
 
 ## Where to learn more
 - [GitHub Repository](https://github.com/EpiAware/Wastewater.jl)
+
+## Contributors
+
+Thanks to everyone who has contributed.
+
+      Sam Abbott💻
 
 ## Contributing
 

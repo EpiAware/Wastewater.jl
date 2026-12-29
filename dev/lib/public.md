@@ -54,12 +54,16 @@ which also rounds the result to two significant figures, as
 - `load`: the copies in the sewer on each sampled day, `concentration .* flow`,
   with the flow in the volume the concentration is given for.
   Average several samples of one day first.
-- `cases`: the reported cases on every day, one after another.
+  Leave out the days with no sample, and give `days`.
+- `cases`: the reported cases on every day, one after another, with 0 on a day
+  with none.
 
 # Keyword Arguments
 
 - `days`: the position in `cases` of the day of each sample; by default the
   samples are from the first days, one a day.
+  For dates it is `Dates.value.(date .- first_date) .+ 1`, with `first_date`
+  that of the first of `cases`.
 - `ascertainment`: the share of infected people who are reported, above 0 and
   at most 1.
 - `lags`: how many days the cases come before the load; negative when cases are
@@ -72,9 +76,9 @@ which also rounds the result to two significant figures, as
 
 - `DimensionMismatch` when there is not one day for each load, or one weight
   for each lag.
-- `ArgumentError` when a load, a case count or a weight is negative or not
-  finite, `ascertainment` is not above 0 and at most 1, or no sample has cases
-  within the lags.
+- `ArgumentError` when a load, a case count or a weight is missing, negative
+  or not finite, a day is not a whole number, `ascertainment` is not above 0
+  and at most 1, or no sample has cases within the lags.
 
 # Examples
 
@@ -84,6 +88,13 @@ julia> cases = [10, 20, 40, 50, 30, 20, 10];
 julia> load = 2.0e11 .* cases[[2, 4, 6]];
 
 julia> calibrated_load(load, cases; days = [2, 4, 6], lags = 0:0)
+2.0e11
+
+julia> daily = [missing, load[1], missing, load[2], missing, load[3], missing];
+
+julia> days = findall(!ismissing, daily);
+
+julia> calibrated_load(daily[days], cases; days, lags = 0:0)
 2.0e11
 ```
 

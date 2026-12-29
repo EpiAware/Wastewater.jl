@@ -29,7 +29,7 @@ draw(
 )
 ```
 
-![](plyxyas.png){width=600px height=450px}
+![](zcoaqtb.png){width=600px height=450px}
 
 The band holds 90% of loads. It is wide early on, when a few people decide the load, and narrow near the peak.
 
@@ -46,7 +46,7 @@ draw(
 )
 ```
 
-![](tltsten.png){width=600px height=450px}
+![](gpzhavv.png){width=600px height=450px}
 
 On most days it is nothing, and on day 52 it is as if about 360 more people were infected.
 
@@ -102,7 +102,7 @@ draw(
 )
 ```
 
-![](cnybkdn.png){width=600px height=450px}
+![](xtoptkq.png){width=600px height=450px}
 
 The line is what average people would give, and its dips are wet days. The high sample on day 52 is the outlier, and not a burst of infections.
 
@@ -164,6 +164,6 @@ draw(
 )
 ```
 
-![](weolbzx.png){width=600px height=450px}
+![](pcowyvj.png){width=600px height=450px}
 
 The points are before the laboratory's error, so their spread is the difference between people alone. It shrinks as more are infected.
