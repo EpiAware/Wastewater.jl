@@ -3,7 +3,7 @@
 # This page follows a made-up outbreak from infections to the numbers a laboratory reports.
 #
 # It is for anyone who wants to know what the package does before fitting anything.
-# Besides Wastewater it loads ComposableRecurrences, PolymeraseChainReaction, LoweredDistributions, Distributions, Statistics, LinearAlgebra, StableRNGs, DataFramesMeta, CairoMakie and AlgebraOfGraphics.
+# The examples below also use ComposableRecurrences, PolymeraseChainReaction, LoweredDistributions, Distributions, Statistics, LinearAlgebra, StableRNGs, DataFramesMeta, CairoMakie and AlgebraOfGraphics.
 #
 # ## People differ
 #

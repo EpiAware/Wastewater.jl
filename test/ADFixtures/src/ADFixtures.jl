@@ -43,6 +43,14 @@ function _every_parameter(θ)
     return sum(logpdf.(total_load.(infections, exp(θ[3])), loads))
 end
 
+# The same with the growth written as a parameter times a range. Enzyme alone
+# gives 0 there with no error, and a rule in EpiAwareADTools puts it right.
+function _dotted_growth(θ)
+    loads = exp.(θ[4:end])
+    infections = exp(θ[1]) .* exp.(θ[2] .* (1:length(loads)))
+    return sum(logpdf.(total_load.(infections, exp(θ[3])), loads))
+end
+
 # One load in the log infections, the log variation and the log load.
 function _one_load(θ)
     return logpdf(total_load(exp(θ[1]), exp(θ[2])), exp(θ[3]))
@@ -105,6 +113,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     loads = log.([0.02, 0.4, 0.9, 6.0])
     θ = vcat(log(0.01), 1.6, log(0.9), loads)
     add(_every_parameter, θ, "every parameter")
+    add(_dotted_growth, θ, "growth times a range of days")
     cases = (
         ("one infection in a thousand days", 1.0e-3, 1.0, 1.0e-4),
         ("half an infection", 0.5, 1.0, 0.3), ("one person", 1.0, 1.0, 0.7),
