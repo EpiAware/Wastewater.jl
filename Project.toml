@@ -1,7 +1,7 @@
 name = "Wastewater"
 uuid = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 license = "MIT"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Sam Abbott", "EpiAware contributors"]
 
 [workspace]
