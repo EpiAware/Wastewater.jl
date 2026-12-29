@@ -39,12 +39,16 @@ which also rounds the result to two significant figures, as
 - `load`: the copies in the sewer on each sampled day, `concentration .* flow`,
   with the flow in the volume the concentration is given for.
   Average several samples of one day first.
-- `cases`: the reported cases on every day, one after another.
+  Leave out the days with no sample, and give `days`.
+- `cases`: the reported cases on every day, one after another, with 0 on a day
+  with none.
 
 # Keyword Arguments
 
 - `days`: the position in `cases` of the day of each sample; by default the
   samples are from the first days, one a day.
+  For dates it is `Dates.value.(date .- first_date) .+ 1`, with `first_date`
+  that of the first of `cases`.
 - `ascertainment`: the share of infected people who are reported, above 0 and
   at most 1.
 - `lags`: how many days the cases come before the load; negative when cases are
@@ -57,9 +61,9 @@ which also rounds the result to two significant figures, as
 
 - `DimensionMismatch` when there is not one day for each load, or one weight
   for each lag.
-- `ArgumentError` when a load, a case count or a weight is negative or not
-  finite, `ascertainment` is not above 0 and at most 1, or no sample has cases
-  within the lags.
+- `ArgumentError` when a load, a case count or a weight is missing, negative
+  or not finite, a day is not a whole number, `ascertainment` is not above 0
+  and at most 1, or no sample has cases within the lags.
 
 # Examples
 
@@ -69,6 +73,13 @@ julia> cases = [10, 20, 40, 50, 30, 20, 10];
 julia> load = 2.0e11 .* cases[[2, 4, 6]];
 
 julia> calibrated_load(load, cases; days = [2, 4, 6], lags = 0:0)
+2.0e11
+
+julia> daily = [missing, load[1], missing, load[2], missing, load[3], missing];
+
+julia> days = findall(!ismissing, daily);
+
+julia> calibrated_load(daily[days], cases; days, lags = 0:0)
 2.0e11
 ```
 """
@@ -88,7 +99,7 @@ function calibrated_load(
                 "$(length(weights)) weights and $(length(lags)) lags"
         )
     )
-    check_args && _check_calibrated(load, cases, ascertainment, weights)
+    check_args && _check_calibrated(load, cases, days, ascertainment, weights)
     T = float(promote_type(eltype(load), eltype(cases), eltype(weights)))
     above = below = zero(T)
     for (lag, weight) in zip(lags, weights), (day, copies) in zip(days, load)
@@ -106,17 +117,27 @@ function calibrated_load(
     return ascertainment * above / below
 end
 
-function _check_calibrated(load, cases, ascertainment, weights)
-    for (name, values) in (
-            ("load", load), ("cases", cases), ("weights", weights),
+function _check_calibrated(load, cases, days, ascertainment, weights)
+    for (name, values, advice) in (
+            (
+                "load", load,
+                "keep the days with a sample and say which they are, as in " *
+                    "days = findall(!ismissing, load), or isfinite for NaN, " *
+                    "then calibrated_load(load[days], cases; days)",
+            ),
+            ("cases", cases, "every day needs a count, 0 when there were none"),
+            ("weights", weights, "give one for each lag"),
         )
-        all(x -> x >= 0 && isfinite(x), values) || throw(
-            ArgumentError(
-                "$name must be finite and 0 or more; leave out days with no " *
-                    "sample"
-            )
+        all(x -> !ismissing(x) && x >= 0 && isfinite(x), values) || throw(
+            ArgumentError("$name must be finite and 0 or more; $advice")
         )
     end
+    all(day -> day isa Integer, days) || throw(
+        ArgumentError(
+            "days are positions in cases, so 1 is its first day; for dates " *
+                "write Dates.value.(date .- first_date) .+ 1"
+        )
+    )
     0 < ascertainment <= 1 || throw(
         ArgumentError(
             "ascertainment is the share of infected people who are " *

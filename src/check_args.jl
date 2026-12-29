@@ -1,6 +1,18 @@
 # On the plain value, as ForwardDiff can count a 0 with a derivative as above 0.
 _above_0(x) = primal(x) > 0 && isfinite(primal(x))
 
+# Arrays need a dot after the function's name. The types alone decide this.
+_refuse_arrays(name) = nothing
+_refuse_arrays(name, number, others...) = _refuse_arrays(name, others...)
+@noinline function _refuse_arrays(name, ::AbstractArray, others...)
+    throw(
+        ArgumentError(
+            "$name takes one number for each argument. For several, put a " *
+                "dot after its name, as in $name.(...)"
+        )
+    )
+end
+
 @noinline function _throw_outside(message)
     throw(
         ArgumentError(

@@ -90,3 +90,14 @@ end
         @test isnan(total_load(3.0, x, 0.5; check_args = false))
     end
 end
+
+@testitem "total_load says how to give several values, and cv" begin
+    for check_args in (true, false), z in ((), (0.5,))
+        @test_throws "total_load.(...)" total_load(
+            [2.0, 3.0], 1.0, z...; check_args
+        )
+    end
+    @test_throws "total_load.(...)" total_load(2.0, 1.0, [0.5, 1.0])
+    @test_throws "total_load(20, 1.0)" total_load(20)
+    @test_throws "not a keyword" total_load(20; cv = 1.0)
+end

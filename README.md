@@ -63,6 +63,15 @@ load_per_case = calibrated_load(concentration .* flow, cases)
 
 One infected person sheds about 9.6e10 copies in all, going by these counts.
 
+Most plants are not sampled every day.
+Give the loads of the sampled days, and say which days of `cases` they are:
+
+```julia
+sampled = [1, 4, 6]
+load = concentration .* flow
+calibrated_load(load[sampled], cases; days = sampled)
+```
+
 People differ in how much they shed, so the load from a few of them varies a lot, and from many of them hardly at all.
 `total_load` gives its distribution, in units of the average person.
 The coefficient of variation between people is 1 here:

@@ -54,6 +54,8 @@ end
 end
 
 @testitem "calibrated_load says what is wrong" begin
+    using Dates
+
     load, cases = [20.0, 30.0], [10, 15, 12]
     @test_throws DimensionMismatch calibrated_load(load, cases; days = 1:3)
     @test_throws DimensionMismatch calibrated_load(
@@ -67,7 +69,32 @@ end
     for ascertainment in (0, 1.2, NaN)
         @test_throws "0.5 for half" calibrated_load(load, cases; ascertainment)
     end
+    for gap in (missing, NaN)
+        @test_throws "calibrated_load(load[days], cases; days)" begin
+            calibrated_load([20.0, gap], cases)
+        end
+        @test_throws "0 when there were none" calibrated_load(
+            load, [10, gap, 3]
+        )
+    end
+    @test_throws "first_date" calibrated_load(
+        load, cases; days = Date(2025, 1, 1) .+ Day.(0:1)
+    )
     @test_throws "no cases within" calibrated_load(load, zeros(3))
     @test_throws "no cases within" calibrated_load(load, cases; days = 40:41)
     @test isnan(calibrated_load(load, zeros(3); check_args = false))
+end
+
+@testitem "days with no sample are left out by their position" begin
+    using Dates
+
+    cases = [10, 20, 40, 50, 30]
+    daily = [missing, 60.0, missing, 150.0, missing]
+    days = findall(!ismissing, daily)
+    load = calibrated_load(daily[days], cases; days, lags = 0:0)
+    @test load === 3.0
+    # The same from dates, as the docstring says.
+    first_date = Date(2025, 1, 1)
+    date = first_date .+ Day.([1, 3])
+    @test Dates.value.(date .- first_date) .+ 1 == days
 end
