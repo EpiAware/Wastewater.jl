@@ -1,0 +1,42 @@
+# Wastewater.jl
+
+> Relate the load in a sewer to the number of people infected, allowing for differences between people and for odd samples.
+
+Base URL: https://wastewater.epiaware.org/previews/PR7/
+
+Repository: https://github.com/EpiAware/Wastewater.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc Wastewater.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc Wastewater.<symbol>`.
+
+- `calibrated_load`: Work out the copies shed by one infected person in total, from samples and case counts.
+- `outlier_load`: Build the distribution of the extra load on one day that infections do not explain, such as a single high sample.
+- `total_load`: Build the distribution of the total load from a number of infected people who do not all shed the same.
+
+## Overview
+
+- [Home](index.md): Relate the load in a sewer to the number of people infected, allowing for differences between people and for odd samples.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md)
+- [From infections to samples](tutorials/sewer.md): This page follows a made-up outbreak from infections to the numbers a laboratory reports.
+- [Fit to samples](tutorials/fit.md): This page estimates how fast a made-up outbreak grows, when people differ and one sample is an outlier.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for Wastewater.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for Wastewater.jl.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): What each AD backend costs on Wastewater.jl's shared AD scenario set.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `Wastewater` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `Wastewater`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `Wastewater`.
+
