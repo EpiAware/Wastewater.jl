@@ -158,7 +158,10 @@ const EXTENSION_TRIGGERS_NOT_IN_DOCS = String[]
 
 # Regexes for URLs to skip during the (full-build) linkcheck, e.g. a page
 # published by a separate workflow that is not yet live.
-const LINKCHECK_IGNORE = Regex[]
+# Skip ViralLoads.jl while the repository is private.
+const LINKCHECK_IGNORE = Regex[
+    r"https://github\.com/EpiAware/ViralLoads\.jl",
+]
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.

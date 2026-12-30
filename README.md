@@ -97,13 +97,14 @@ On half of all days it is nothing, on one in 100 it is worth half a person, and 
 
 | Step | Use |
 |:--|:--|
-| Infections to the load, from shedding weights you supply | [`Convolution`](https://composablerecurrences.epiaware.org/dev/) from ComposableRecurrences |
+| Infections to the load, from shedding weights | [`Convolution`](https://composablerecurrences.epiaware.org/dev/) from ComposableRecurrences, with weights from [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) or your own |
 | Load to concentration | divide by the flow |
 | The laboratory's error and its limit | `measured_concentration` from [PolymeraseChainReaction](https://github.com/EpiAware/PolymeraseChainReaction.jl) |
 
 ## Related packages
 
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues estimates transmission from wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
+- [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) integrates within-host viral load trajectories into daily shedding weights for `Convolution` and `calibrated_load`.
 - [PolymeraseChainReaction.jl](https://github.com/EpiAware/PolymeraseChainReaction.jl) is for the laboratory measurement.
 - [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) supplies the `Convolution` that turns infections into a load.
 - [LoweredDistributions.jl](https://github.com/EpiAware/LoweredDistributions.jl) turns a delay into the compartments of an epidemic model, whose infections `total_load` takes.
