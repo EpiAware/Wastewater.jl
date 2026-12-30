@@ -21,7 +21,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 ## Tutorials
 
-- [Overview](tutorials/index.md)
+- [Overview](tutorials/index.md): These are for people who model outbreaks and have, or expect, samples from a sewer.
 - [From infections to samples](tutorials/sewer.md): This page follows a made-up outbreak from infections to the numbers a laboratory reports.
 - [Fit to samples](tutorials/fit.md): This page estimates how fast a made-up outbreak grows, when people differ and one sample is an outlier.
 

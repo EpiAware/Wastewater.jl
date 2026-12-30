@@ -2,9 +2,11 @@
 
 This page follows a made-up outbreak from infections to the numbers a laboratory reports.
 
-## Infections to the average load
+It is for anyone who wants to know what the package does before fitting anything. The examples below also use ComposableRecurrences, PolymeraseChainReaction, LoweredDistributions, Distributions, Statistics, LinearAlgebra, StableRNGs, DataFramesMeta, CairoMakie and AlgebraOfGraphics.
 
-The shedding weights say how one person's virus is spread over the days since infection. You supply them, and the ones here are made up.
+## People differ
+
+The _load_ is the number of virus copies that reach the treatment plant in a day. `total_load` gives the load from everyone infected on a day, in units of the average person. With a coefficient of variation of 1, some people shed several times the average.
 
 ```julia
 using Wastewater, ComposableRecurrences, PolymeraseChainReaction
@@ -14,19 +16,6 @@ using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 rng = StableRNG(3)
 days = 1:60
 infections = [2 * exp(0.12 * min(t, 40) - 0.08 * max(t - 40, 0)) for t in days]
-weights = [0.0, 0.05, 0.15, 0.2, 0.2, 0.15, 0.1, 0.08, 0.05, 0.02]
-sewer = Convolution(weights; lags = 0:9)
-```
-
-```ansi
-Convolution(10 lags)
-```
-
-## People differ
-
-`total_load` gives the load from everyone infected on a day, in units of the average person. With a coefficient of variation of 1, some people shed several times the average.
-
-```julia
 people = total_load.(infections, 1.0)
 load_df = DataFrame(
     day = days, middle = infections,
@@ -40,7 +29,7 @@ draw(
 )
 ```
 
-![](yjtqkgq.png){width=600px height=450px}
+![](yggjhjc.png){width=600px height=450px}
 
 The band holds 90% of loads. It is wide early on, when a few people decide the load, and narrow near the peak.
 
@@ -50,18 +39,24 @@ The band holds 90% of loads. It is wide early on, when a few people decide the l
 
 ```julia
 extra = rand.(rng, fill(outlier_load(), 60))
-findall(>(1), extra), maximum(extra)
+draw(
+    data(DataFrame(day = days, extra = extra)) * mapping(:day, :extra) *
+        visual(Stem);
+    axis = (xlabel = "Day", ylabel = "Extra load, in people")
+)
 ```
 
-```ansi
-([52], 355.9640260754763)
-```
+![](kcgprzc.png){width=600px height=450px}
 
-## Load to concentration
+On most days it is nothing, and on day 52 it is as if about 360 more people were infected.
 
-The copies per person and the flow turn loads into copies per litre.
+## The load of one person, from samples
+
+A person sheds over many days, so the load follows infections with a delay. The shedding weights say how it is spread over the days, and you supply them; the ones here are made up. The copies per person and the flow then give the concentration.
 
 ```julia
+weights = [0.0, 0.05, 0.15, 0.2, 0.2, 0.15, 0.1, 0.08, 0.05, 0.02]
+sewer = Convolution(weights; lags = 0:9)
 load_per_case = 1.0e11
 flow = [1.5e8 * (1 + 0.8 * (t % 13 == 0) + 0.15 * sin(t)) for t in days]
 average = sewer(infections; gain = load_per_case ./ flow)
@@ -93,9 +88,7 @@ concentration = sewer(rand.(rng, people); gain = load_per_case ./ flow) .+
   46357.653202961665
 ```
 
-## The laboratory
-
-`measured_concentration` gives the distribution of one sample, here with an error of 20%. Samples are taken three times a week.
+Samples are taken three times a week, and `measured_concentration` gives the distribution of what the laboratory reports, here with an error of 20%.
 
 ```julia
 sampled = [t for t in days if t > 3 && t % 7 in (1, 3, 5)]
@@ -109,9 +102,25 @@ draw(
 )
 ```
 
-![](lgvbozo.png){width=600px height=450px}
+![](quntojb.png){width=600px height=450px}
 
 The line is what average people would give, and its dips are wet days. The high sample on day 52 is the outlier, and not a burst of infections.
+
+In practice the load of one person is what is missing. `calibrated_load` works it out from these samples and case counts, here with every infection reported.
+
+```julia
+usual = sampled .!= 52
+calibrated_load(
+    (samples .* flow[sampled])[usual], infections; days = sampled[usual],
+    lags = 0:9, weights
+)
+```
+
+```ansi
+9.853369487497522e10
+```
+
+It gives about 9.9e10 copies, close to the 1e11 that made the samples. The outlier is left out, as one very high sample would raise the result for everyone.
 
 ## From a compartmental model
 
@@ -155,6 +164,6 @@ draw(
 )
 ```
 
-![](unwfugc.png){width=600px height=450px}
+![](jdmeioi.png){width=600px height=450px}
 
 The points are before the laboratory's error, so their spread is the difference between people alone. It shrinks as more are infected.

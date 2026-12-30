@@ -54,12 +54,16 @@ which also rounds the result to two significant figures, as
 - `load`: the copies in the sewer on each sampled day, `concentration .* flow`,
   with the flow in the volume the concentration is given for.
   Average several samples of one day first.
-- `cases`: the reported cases on every day, one after another.
+  Leave out the days with no sample, and give `days`.
+- `cases`: the reported cases on every day, one after another, with 0 on a day
+  with none.
 
 # Keyword Arguments
 
 - `days`: the position in `cases` of the day of each sample; by default the
   samples are from the first days, one a day.
+  For dates it is `Dates.value.(date .- first_date) .+ 1`, with `first_date`
+  that of the first of `cases`.
 - `ascertainment`: the share of infected people who are reported, above 0 and
   at most 1.
 - `lags`: how many days the cases come before the load; negative when cases are
@@ -72,9 +76,9 @@ which also rounds the result to two significant figures, as
 
 - `DimensionMismatch` when there is not one day for each load, or one weight
   for each lag.
-- `ArgumentError` when a load, a case count or a weight is negative or not
-  finite, `ascertainment` is not above 0 and at most 1, or no sample has cases
-  within the lags.
+- `ArgumentError` when a load, a case count or a weight is missing, negative
+  or not finite, a day is not a whole number, `ascertainment` is not above 0
+  and at most 1, or no sample has cases within the lags.
 
 # Examples
 
@@ -84,6 +88,13 @@ julia> cases = [10, 20, 40, 50, 30, 20, 10];
 julia> load = 2.0e11 .* cases[[2, 4, 6]];
 
 julia> calibrated_load(load, cases; days = [2, 4, 6], lags = 0:0)
+2.0e11
+
+julia> daily = [missing, load[1], missing, load[2], missing, load[3], missing];
+
+julia> days = findall(!ismissing, daily);
+
+julia> calibrated_load(daily[days], cases; days, lags = 0:0)
 2.0e11
 ```
 
@@ -206,4 +217,51 @@ julia> mean(d), std(d)
 
 julia> round(cdf(total_load(1, 1.0), 0.1); digits = 3)
 0.095
+```
+
+Draw the total load from a standard normal, for models that estimate standard
+normals in place of the loads.
+
+`total_load(infections, cv, z)` is a number, and has the law
+`total_load(infections, cv)` when `z` has a standard normal one.
+A sampler often moves more easily through such a `z` than through the loads,
+whose spread changes with the infections.
+
+With mean ``n`` and coefficient of variation ``c``, it is
+
+```math
+n \left(1 - v + z \sqrt{v}\right)^3, \qquad v = \frac{c^2}{9 n},
+```
+
+with what is cubed kept above 0 by ``(x + \sqrt{x^2 + v / 20}) / 2``.
+This is the approximation of Wilson and Hilferty (1931,
+[doi:10.1073/pnas.17.12.684](https://doi.org/10.1073/pnas.17.12.684)) to a
+gamma distribution, whose own quantiles have no formula.
+From one infection on, with a `cv` of 1, the middle 90% of draws are within
+0.03 average loads of the exact ones.
+It gets closer as ``n / c^2`` grows, and is poor when that is below about a
+half.
+
+# Arguments
+
+- `infections` and `cv`: as for the distribution.
+- `z`: the value of a standard normal.
+
+# Keyword Arguments
+
+- `check_args`: whether to throw for values out of range.
+  In a fit use `false`, which gives `NaN` for them.
+
+# Throws
+
+- `ArgumentError` when `infections` or `cv` is not above 0 and finite.
+
+# Examples
+
+```jldoctest
+julia> round(total_load(400, 1.0, 1.0); digits = 1)
+420.0
+
+julia> round(total_load(400, 1.0, 0.0); digits = 1)
+399.7
 ```

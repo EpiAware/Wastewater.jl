@@ -1,6 +1,6 @@
 # Fit to samples
 
-This page estimates how fast a made-up outbreak grows, when people differ and one sample is an outlier. DistributionsInference sets what is estimated, and Wren samples it.
+This page estimates how fast a made-up outbreak grows, when people differ and one sample is an outlier. DistributionsInference sets what is estimated, and Wren samples it. It is for anyone who has seen [how a sample comes about](/tutorials/sewer#sewer) and has fitted a Bayesian model before. The examples below also use ComposableRecurrences, PolymeraseChainReaction, DistributionsInference, Wren, ForwardDiff, Distributions, Statistics, StableRNGs, CairoMakie and AlgebraOfGraphics.
 
 ## Made-up samples
 
@@ -38,7 +38,8 @@ struct Outbreak{T <: Real}
     start::T
     growth::T
 end
-infected(outbreak, days) = outbreak.start .* exp.(outbreak.growth .* days)
+infected(outbreak, days) =
+    [outbreak.start * exp(outbreak.growth * day) for day in days]
 
 function DistributionsInference.parameter_rows(o::Outbreak)
     return [
@@ -93,7 +94,7 @@ quantile([fit.growth for fit in fits], (0.05, 0.5, 0.95))
 ```
 
 ```
-(0.0950892980892002, 0.10576717957829346, 0.11905410664570938)
+(0.09406033286563, 0.1054143143024611, 0.1202707238501761)
 ```
 
 ```julia
