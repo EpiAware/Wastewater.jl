@@ -2,7 +2,7 @@
 
 This page follows a made-up outbreak from infections to the numbers a laboratory reports.
 
-It is for anyone who wants to know what the package does before fitting anything. Besides Wastewater it loads ComposableRecurrences, PolymeraseChainReaction, LoweredDistributions, Distributions, Statistics, LinearAlgebra, StableRNGs, DataFramesMeta, CairoMakie and AlgebraOfGraphics.
+It is for anyone who wants to know what the package does before fitting anything. The examples below also use ComposableRecurrences, PolymeraseChainReaction, LoweredDistributions, Distributions, Statistics, LinearAlgebra, StableRNGs, DataFramesMeta, CairoMakie and AlgebraOfGraphics.
 
 ## People differ
 
@@ -29,7 +29,7 @@ draw(
 )
 ```
 
-![](zcoaqtb.png){width=600px height=450px}
+![](gvgxcqk.png){width=600px height=450px}
 
 The band holds 90% of loads. It is wide early on, when a few people decide the load, and narrow near the peak.
 
@@ -46,7 +46,7 @@ draw(
 )
 ```
 
-![](gpzhavv.png){width=600px height=450px}
+![](fqfclqu.png){width=600px height=450px}
 
 On most days it is nothing, and on day 52 it is as if about 360 more people were infected.
 
@@ -102,7 +102,7 @@ draw(
 )
 ```
 
-![](xtoptkq.png){width=600px height=450px}
+![](sgpsvms.png){width=600px height=450px}
 
 The line is what average people would give, and its dips are wet days. The high sample on day 52 is the outlier, and not a burst of infections.
 
@@ -164,6 +164,6 @@ draw(
 )
 ```
 
-![](pcowyvj.png){width=600px height=450px}
+![](cmowbwx.png){width=600px height=450px}
 
 The points are before the laboratory's error, so their spread is the difference between people alone. It shrinks as more are infected.

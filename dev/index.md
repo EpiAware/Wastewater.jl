@@ -13,32 +13,16 @@ Relate the load in a sewer to the number of people infected, allowing for differ
 
 ## Installation
 
-With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/Wastewater.jl")
-```
-
-With Julia 1.12, clone the repository:
-
-```sh
-git clone https://github.com/EpiAware/Wastewater.jl
-```
-
-Then, from the folder that holds the clone, instantiate its environment:
-
-```julia
-using Pkg
-Pkg.activate("Wastewater.jl")
-Pkg.instantiate()
+Pkg.add("Wastewater")
 ```
 
 ## Getting started
 
 The [tutorial](/tutorials/sewer#sewer) follows an outbreak from infections to samples.
 
-The _load_ is the number of virus copies that reach the treatment plant in a day, which is the concentration in a sample times the flow. It cannot say how many people are infected on its own, as more people shedding less give the same load. Case counts settle the scale. The example also loads Distributions, Statistics, AlgebraOfGraphics and CairoMakie, so add those too:
+The _load_ is the number of virus copies that reach the treatment plant in a day, which is the concentration in a sample times the flow. It cannot say how many people are infected on its own, as more people shedding less give the same load. Case counts settle the scale. The example below also uses Distributions, Statistics, AlgebraOfGraphics and CairoMakie.
 
 ```julia
 using Wastewater, Distributions, Statistics
@@ -89,7 +73,7 @@ draw(
 )
 ```
 
-![](qozttjs.png){width=600px height=326px}
+![](utcaudj.png){width=600px height=326px}
 
 The band holds 90% of loads. From one person the load can be almost nothing or three times the average, and from 1,000 it is within about 5% of it.
 
