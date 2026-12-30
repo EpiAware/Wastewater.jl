@@ -50,7 +50,9 @@ draw(
 # ## The load of one person, from samples
 #
 # A person sheds over many days, so the load follows infections with a delay.
-# The shedding weights say how it is spread over the days, and you supply them; the ones here are made up.
+# The *shedding weights* give the share of a person's total viral output on each day since infection.
+# For a real analysis you can integrate them from a within-host trajectory with `shedding_weights` in [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl).
+# This page uses a fixed ten-day vector so the example stays self-contained.
 # The copies per person and the flow then give the concentration.
 
 weights = [0.0, 0.05, 0.15, 0.2, 0.2, 0.15, 0.1, 0.08, 0.05, 0.02]
