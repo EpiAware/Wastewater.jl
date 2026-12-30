@@ -4,7 +4,7 @@ This page estimates how fast a made-up outbreak grows, when people differ and on
 
 ## Made-up samples
 
-Infections grow by 10% a day, and the sample on day 28 is six times too high. The shedding weights are made up too; in your own work you supply them.
+Infections grow by 10% a day, and the sample on day 28 is six times too high. The five-day shedding weights below keep this example self-contained. In practice, `shedding_weights` in [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) can integrate them from a within-host trajectory.
 
 ```julia
 using Wastewater, ComposableRecurrences, PolymeraseChainReaction

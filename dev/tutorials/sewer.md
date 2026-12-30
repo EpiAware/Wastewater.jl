@@ -29,7 +29,7 @@ draw(
 )
 ```
 
-![](gvgxcqk.png){width=600px height=450px}
+![](oqbyegn.png){width=600px height=450px}
 
 The band holds 90% of loads. It is wide early on, when a few people decide the load, and narrow near the peak.
 
@@ -46,13 +46,13 @@ draw(
 )
 ```
 
-![](fqfclqu.png){width=600px height=450px}
+![](ceccrni.png){width=600px height=450px}
 
 On most days it is nothing, and on day 52 it is as if about 360 more people were infected.
 
 ## The load of one person, from samples
 
-A person sheds over many days, so the load follows infections with a delay. The shedding weights say how it is spread over the days, and you supply them; the ones here are made up. The copies per person and the flow then give the concentration.
+A person sheds over many days, so the load follows infections with a delay. The _shedding weights_ give the share of a person's total viral output on each day since infection. For a real analysis you can integrate them from a within-host trajectory with `shedding_weights` in [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl). This page uses a fixed ten-day vector so the example stays self-contained. The copies per person and the flow then give the concentration.
 
 ```julia
 weights = [0.0, 0.05, 0.15, 0.2, 0.2, 0.15, 0.1, 0.08, 0.05, 0.02]
@@ -102,7 +102,7 @@ draw(
 )
 ```
 
-![](sgpsvms.png){width=600px height=450px}
+![](cmkyufv.png){width=600px height=450px}
 
 The line is what average people would give, and its dips are wet days. The high sample on day 52 is the outlier, and not a burst of infections.
 
@@ -164,6 +164,6 @@ draw(
 )
 ```
 
-![](cmowbwx.png){width=600px height=450px}
+![](pefxdth.png){width=600px height=450px}
 
 The points are before the laboratory's error, so their spread is the difference between people alone. It shrinks as more are infected.

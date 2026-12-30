@@ -73,7 +73,7 @@ draw(
 )
 ```
 
-![](utcaudj.png){width=600px height=326px}
+![](pbwtjfm.png){width=600px height=326px}
 
 The band holds 90% of loads. From one person the load can be almost nothing or three times the average, and from 1,000 it is within about 5% of it.
 
@@ -92,14 +92,16 @@ On half of all days it is nothing, on one in 100 it is worth half a person, and 
 
 ## The other steps
 
-| Step                                                     | Use                                                                                                             |
-|:-------------------------------------------------------- |:--------------------------------------------------------------------------------------------------------------- |
-| Infections to the load, from shedding weights you supply | [`Convolution`](https://composablerecurrences.epiaware.org/dev/) from ComposableRecurrences                     |
-| Load to concentration                                    | divide by the flow                                                                                              |
-| The laboratory's error and its limit                     | `measured_concentration` from [PolymeraseChainReaction](https://github.com/EpiAware/PolymeraseChainReaction.jl) |
+| Step                                          | Use                                                                                                                                                                                   |
+|:--------------------------------------------- |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Infections to the load, from shedding weights | [`Convolution`](https://composablerecurrences.epiaware.org/dev/) from ComposableRecurrences, with weights from [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) or your own |
+| Load to concentration                         | divide by the flow                                                                                                                                                                    |
+| The laboratory's error and its limit          | `measured_concentration` from [PolymeraseChainReaction](https://github.com/EpiAware/PolymeraseChainReaction.jl)                                                                       |
 
 ## Related packages
 - [EpiSewer](https://github.com/adrian-lison/EpiSewer) by Adrian Lison and colleagues estimates transmission from wastewater in R, and [EpiSewer.jl](https://github.com/seabbs/EpiSewer.jl) is its Julia port.
+
+- [ViralLoads.jl](https://github.com/EpiAware/ViralLoads.jl) integrates within-host viral load trajectories into daily shedding weights for `Convolution` and `calibrated_load`.
 
 - [PolymeraseChainReaction.jl](https://github.com/EpiAware/PolymeraseChainReaction.jl) is for the laboratory measurement.
 
